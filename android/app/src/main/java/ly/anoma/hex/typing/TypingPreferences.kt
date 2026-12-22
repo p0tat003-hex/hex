@@ -212,6 +212,11 @@ internal class TypingPreferences(private val prefs: SharedPreferences) {
     var clipboardHistory: Boolean
         get() = prefs.getBoolean(CLIPBOARD_HISTORY, false)
         set(value) { prefs.edit().putBoolean(CLIPBOARD_HISTORY, value).apply() }
+    /** Labs › Keyboard › Clipboard keys: Copy, Paste and Clipboard history as icons on the strip beside the Hex key.
+     * Off by default; turning it on turns Clipboard history on with it so the history icon has texts to show. */
+    var clipboardKeys: Boolean
+        get() = prefs.getBoolean(CLIPBOARD_KEYS, false)
+        set(value) { prefs.edit().putBoolean(CLIPBOARD_KEYS, value).apply() }
     /** Labs › Keyboard › Offer what I just copied: with Clipboard history and Keyboard tools on, the text copied in the
      * last 2 minutes shows once as a chip in the tools' place ([ly.anoma.hex.keyboard.JustCopied], #3188). Off by default. */
     var offerCopied: Boolean
@@ -395,6 +400,7 @@ internal class TypingPreferences(private val prefs: SharedPreferences) {
         const val IMPORTED_WORDS_COUNT = "importedWordsCount"
         const val PASSWORD_MANAGER_SUGGESTIONS = "passwordManagerSuggestions"
         const val CLIPBOARD_HISTORY = "clipboardHistory"
+        const val CLIPBOARD_KEYS = "clipboardKeys"
         const val OFFER_COPIED = "offerCopied"
         const val VOICE_ONLY = "voiceOnly"
         const val VOICE_BAR_FROM_MENU = "voiceBarFromMenu"

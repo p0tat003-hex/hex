@@ -2,6 +2,7 @@ package ly.anoma.hex.keyboard
 
 import android.Manifest
 import android.content.BroadcastReceiver
+import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
 import android.content.Intent
@@ -183,6 +184,7 @@ class HexKeyboard : InputMethodService() {
         if (key == TypingPreferences.HEX_KEY_LEFT) view?.hexKeySideChanged()
         if (key == TypingPreferences.USE_IMPORTED_WORDS || key == TypingPreferences.IMPORTED_WORDS) engine.personalWordsChanged()
         if (key == TypingPreferences.CLIPBOARD_HISTORY) clipKeeper.sync()
+        if (key == TypingPreferences.CLIPBOARD_KEYS) view?.toolsChanged()
         if (key == TypingPreferences.OFFER_COPIED || key == TypingPreferences.CLIPBOARD_HISTORY) view?.toolsChanged()
     }
     // The strip's Paste tool comes and goes with the clipboard (Labs › Keyboard › Keyboard tools): the
@@ -538,6 +540,19 @@ class HexKeyboard : InputMethodService() {
     internal fun pasteClipboard() {
         if (!engine.secure && currentInputConnection?.performContextMenuAction(android.R.id.paste) == true) engine.pasted()
     }
+    /** The Clipboard keys' Copy icon: copies the field's selected text, or the whole field when nothing is selected;
+     * never from a password field. A normal clipboard copy, so Clipboard history keeps it under its usual rules. */
+    internal fun copyFromField() {
+        if (engine.secure) return
+        val ic = currentInputConnection ?: return
+        val selected = runCatching { ic.getSelectedText(0)?.toString() }.getOrNull()
+        val text = selected?.takeIf { it.isNotEmpty() } ?: runCatching {
+            ic.getTextBeforeCursor(COPY_CHARS, 0)?.toString().orEmpty() +
+                ic.getTextAfterCursor(COPY_CHARS, 0)?.toString().orEmpty()
+        }.getOrNull().orEmpty()
+        if (text.isEmpty()) return
+        clipboard?.setPrimaryClip(ClipData.newPlainText(getString(R.string.app_name), text))
+    }
     /** The strip's Settings tool: Hex opens on its Keyboard page, not Home. */
     internal fun openKeyboardSettings() = startActivity(Intent(this, MainActivity::class.java)
         .putExtra(MainActivity.EXTRA_PAGE, MainActivity.PAGE_KEYBOARD)
@@ -884,5 +899,7 @@ class HexKeyboard : InputMethodService() {
         const val KEPT_MS = 120_000L
         /** Labs › Keyboard › Learn new words' line gives the strip back after this long. */
         const val LEARNED_NOTICE_MS = 4_000L
+        /** How much text the Clipboard keys' Copy reads from each side of the cursor when nothing is selected. */
+        const val COPY_CHARS = 50_000
     }
 }

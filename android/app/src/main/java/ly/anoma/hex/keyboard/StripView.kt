@@ -78,6 +78,12 @@ internal class StripView(context: Context, private val ime: HexKeyboard, private
     private val toolClipboard = toolButton(R.drawable.ic_clipboard, R.string.keyboard_menu_clipboard) { host.openClipboard() }
     private val toolSettings = toolButton(R.drawable.ic_settings, R.string.keyboard_tool_settings) { ime.openKeyboardSettings() }
     private val toolUndo = toolButton(R.drawable.ic_undo, R.string.keyboard_tool_undo) { ime.engine.undoAutocorrection() }
+    // Labs › Keyboard › Clipboard keys: Copy, Paste and Clipboard history as icons on the strip's line beside the Hex
+    // key. They hide while dictating (the recording bar takes the row), in the Hex menu and in a password field.
+    private val clipboardRow = LinearLayout(context)
+    private val clipCopy = toolButton(R.drawable.ic_copy, R.string.keyboard_tool_copy) { ime.copyFromField() }
+    private val clipPaste = toolButton(R.drawable.ic_paste, R.string.keyboard_tool_paste) { ime.pasteClipboard() }
+    private val clipHistory = toolButton(R.drawable.ic_clipboard, R.string.keyboard_menu_clipboard) { host.openClipboard() }
     private val clipboard = context.getSystemService(ClipboardManager::class.java)
     // Labs › Keyboard › Keyboard tools between words: a key at the line's start that swaps the suggestions for the
     // tools and back. The tools stay until the suggestions change (typing, a pick, another field).
@@ -240,6 +246,10 @@ internal class StripView(context: Context, private val ime: HexKeyboard, private
         }
         idleRow.addView(menuKey, LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, -1))
         if (compact) menuKey.visibility = GONE
+        clipboardRow.gravity = Gravity.CENTER_VERTICAL
+        listOf(clipCopy, clipPaste, clipHistory).forEach { clipboardRow.addView(it, LinearLayout.LayoutParams(dp(36), -1)) }
+        clipboardRow.visibility = GONE
+        idleRow.addView(clipboardRow, LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, -1))
         addView(idleRow, LayoutParams(-1, -1))
 
         well.background = shape(color(R.color.sheet), pill / 2f)
@@ -479,6 +489,8 @@ internal class StripView(context: Context, private val ime: HexKeyboard, private
         toolsKey.contentDescription = context.getString(if (pinned) R.string.keyboard_tools_hide else R.string.keyboard_tools_show)
         slotRow.visibility = if (show) VISIBLE else GONE
         toolsRow.visibility = if (tools.isNotEmpty()) VISIBLE else GONE
+        clipboardRow.visibility = if (idle && !choosing && !compact && !ime.engine.secure && ime.feedback.clipboardKeys &&
+            tools.isEmpty()) VISIBLE else GONE
         toolEmoji.visibility = if (StripTool.Emoji in tools) VISIBLE else GONE
         toolPaste.visibility = if (StripTool.Paste in tools) VISIBLE else GONE
         toolClipboard.visibility = if (StripTool.Clipboard in tools) VISIBLE else GONE

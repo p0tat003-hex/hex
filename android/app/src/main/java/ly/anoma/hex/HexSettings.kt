@@ -207,6 +207,7 @@ internal fun HexSettings(setup: Setup, speech: SpeechPreferences, typing: Typing
     val keyboardTools = remember(revision) { typing.keyboardTools }
     val toolsBetweenWords = remember(revision) { typing.toolsBetweenWords }
     val clipboardHistory = remember(revision) { typing.clipboardHistory }
+    val clipboardKeys = remember(revision) { typing.clipboardKeys }
     val offerCopied = remember(revision) { typing.offerCopied }
     val smartQuotes = remember(revision) { typing.smartQuotes }
     val swipeDeleteLetters = remember(revision) { typing.swipeDeleteLetters }
@@ -765,6 +766,17 @@ internal fun HexSettings(setup: Setup, speech: SpeechPreferences, typing: Typing
                                         }
                                     } else {
                                         Entry(stringResource(R.string.adaptive_touch_reset), action = { resettingTouch = true })
+                                    }
+                                }
+                                Rule()
+                                // Labs › Keyboard › Clipboard keys: Copy, Paste and Clipboard history icons on the strip beside
+                                // the Hex key; on, Clipboard history comes on too so the history icon has texts to show.
+                                Toggle(stringResource(R.string.clipboard_keys), stringResource(R.string.clipboard_keys_detail),
+                                    clipboardKeys, noteLines = Int.MAX_VALUE) {
+                                    typing.clipboardKeys = it
+                                    if (it && !typing.clipboardHistory) {
+                                        typing.clipboardHistory = true
+                                        ClipboardHistory.begin(context)
                                     }
                                 }
                                 Rule()

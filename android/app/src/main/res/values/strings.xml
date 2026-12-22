@@ -305,6 +305,8 @@
     <string name="adaptive_touch_reset">Reset touch learning</string>
     <string name="adaptive_touch_reset_confirm">Reset touch learning?</string>
     <string name="adaptive_touch_reset_action">Reset</string>
+    <string name="clipboard_keys">Clipboard keys</string>
+    <string name="clipboard_keys_detail">Adds Copy, Paste and Clipboard history icons to the strip beside the Hex key. They hide while dictating and in password fields. Turns Clipboard history on with it.</string>
     <string name="clipboard_history">Clipboard history</string>
     <string name="clipboard_history_detail">Reads what you copy and keeps the last 20 texts on this phone, each for an hour unless you pin it. Skips text an app marks as sensitive. Turning it off deletes them.</string>
     <string name="offer_copied">Offer what I just copied</string>
