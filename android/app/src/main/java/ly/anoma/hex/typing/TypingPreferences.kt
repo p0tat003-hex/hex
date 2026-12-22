@@ -124,6 +124,18 @@ internal class TypingPreferences(private val prefs: SharedPreferences) {
     var koreanLayout: Boolean
         get() = prefs.getBoolean(KOREAN_LAYOUT, false)
         set(value) { prefs.edit().putBoolean(KOREAN_LAYOUT, value).apply() }
+    /** Labs › Keyboard › Language switch key: adds a language key to the bottom row that cycles through
+     * [languageKeyLayouts] when two or more are chosen. Off by default. */
+    var languageKey: Boolean
+        get() = prefs.getBoolean(LANGUAGE_KEY, false)
+        set(value) { prefs.edit().putBoolean(LANGUAGE_KEY, value).apply() }
+    /** Labs › Keyboard › Language switch key: the layouts the key cycles through, in layout order, kept while the lab is
+     * off. A Labs layout (العربية, 한국어) whose own switch is off stays saved but is hidden from the key until that
+     * switch is on again. */
+    var languageKeyLayouts: List<Spoken>
+        get() = prefs.getString(LANGUAGE_KEY_LAYOUTS, "").orEmpty().split(',').mapNotNull { Spoken.matching(it) }.distinct()
+            .filter { it in Spoken.available(arabicLayout, koreanLayout) }.sortedBy { it.ordinal }
+        set(value) { prefs.edit().putString(LANGUAGE_KEY_LAYOUTS, value.map { it.layoutCode }.joinToString(",")).apply() }
     /** The layout pinned in Keyboard › Keyboard layout, unless it is a Labs one whose switch is off: it stays saved,
      * so turning the lab back on restores it. */
     val pinnedLayout: Spoken?
@@ -382,6 +394,8 @@ internal class TypingPreferences(private val prefs: SharedPreferences) {
         const val HUNGARIAN_QWERTY = "hungarianQwerty"
         const val ARABIC_LAYOUT = "arabicLayout"
         const val KOREAN_LAYOUT = "koreanLayout"
+        const val LANGUAGE_KEY = "languageKey"
+        const val LANGUAGE_KEY_LAYOUTS = "languageKeyLayouts"
         const val LEARN_WORDS = "learnWords"
         const val ADAPTIVE_TOUCH = "adaptiveTouch"
         const val FAST_TAPS = "fastTaps"

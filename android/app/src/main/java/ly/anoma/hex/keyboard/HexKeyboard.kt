@@ -126,6 +126,19 @@ class HexKeyboard : InputMethodService() {
     /** The layout the keys draw: the pinned one, unless it is a Labs layout (العربية, 한국어) whose switch is off
      * (it stays pinned, so turning the lab back on restores it), else the dictation language's own, else English's. */
     internal val layoutLanguage get() = feedback.pinnedLayout ?: preferences.spoken.layout ?: Spoken.English
+    /** The bottom row's language key: moves to the next layout among the chosen [TypingPreferences.languageKeyLayouts],
+     * cycling back to the first. A current layout that isn't one of them starts at the first. Pins the layout, as
+     * Keyboard layout does. */
+    internal fun switchTypingLayout() {
+        val targets = feedback.languageKeyLayouts
+        if (!feedback.languageKey || targets.size < 2) return
+        val current = layoutLanguage
+        val at = targets.indexOf(current)
+        feedback.layout = if (at >= 0) targets[(at + 1) % targets.size] else targets.first()
+        engine.configureTyping()
+        // Automatic's dictation language follows the pinned layout, so the space bar's name changes with it.
+        view?.refreshSpace()
+    }
     /** The keys' typing model, or none when the layout is only English's stand-in for a dictation language
      * without one: English keys and accents, but no English next words or autocorrections for its text. A pinned
      * العربية or 한국어 reads like Русский: no model of its own, and nothing English in its place. */
@@ -164,6 +177,8 @@ class HexKeyboard : InputMethodService() {
         if (key == TypingPreferences.HUNGARIAN_QWERTY) engine.hungarianQwertyChanged()
         // Labs › Keyboard › Arabic layout: turning it on or off draws العربية's keys, or the layout it falls back to.
         if (key == TypingPreferences.ARABIC_LAYOUT || key == TypingPreferences.KOREAN_LAYOUT) engine.configureTyping()
+        // Labs › Keyboard › Language switch key: its switch and chosen layouts redraw the bottom row.
+        if (key == TypingPreferences.LANGUAGE_KEY || key == TypingPreferences.LANGUAGE_KEY_LAYOUTS) engine.configureTyping()
         if (key == TypingPreferences.LOCAL_CURRENCY) engine.localCurrencyChanged()
         if (key == TypingPreferences.EMOJI_SUGGESTIONS) engine.emojiSuggestionsChanged()
         if (key == TypingPreferences.KEYBOARD_TOOLS) { engine.keyboardToolsChanged(); watchClipboard() }

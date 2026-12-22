@@ -69,9 +69,9 @@ private enum class Page(val title: Int) {
     Feedback(R.string.feedback_send_feedback), Diagnostics(R.string.diagnostics),
     Replacements(R.string.words_replacements), WordsFile(R.string.words_file), KeyColors(R.string.key_color),
     HoldDelays(R.string.hold_delay), Holds(R.string.hold_space), Sounds(R.string.dictation_sound),
-    HardwareShortcuts(R.string.hardware_shortcut);
+    HardwareShortcuts(R.string.hardware_shortcut), LanguageKey(R.string.language_key_layouts);
     val parent get() = when (this) {
-        Diagnostics, KeyColors, HoldDelays, Holds, Sounds, HardwareShortcuts -> Labs
+        Diagnostics, KeyColors, HoldDelays, Holds, Sounds, HardwareShortcuts, LanguageKey -> Labs
         Language, Styles, Replacements, WordsFile -> Dictation
         Layout, Height -> Keyboard
         Policy, Licences -> Privacy
@@ -200,6 +200,8 @@ internal fun HexSettings(setup: Setup, speech: SpeechPreferences, typing: Typing
     val storedFixes = remember(revision) { fixStore.hasRecords() }
     var forgetting by remember { mutableStateOf(false) }
     val english = ModelStore.english.state.collectAsState().value
+    val languageKey = remember(revision) { typing.languageKey }
+    val languageKeyLayouts = remember(revision) { typing.languageKeyLayouts }
     var signatureDraft by remember { mutableStateOf(speech.signatureText) }
     val emojiSuggestions = remember(revision) { typing.emojiSuggestions }
     val emojiSearch = remember(revision) { typing.emojiSearch }
@@ -728,6 +730,32 @@ internal fun HexSettings(setup: Setup, speech: SpeechPreferences, typing: Typing
                                 Toggle(stringResource(R.string.korean_layout), stringResource(R.string.korean_layout_detail),
                                     koreanLayout, noteLines = Int.MAX_VALUE) { typing.koreanLayout = it }
                                 Rule()
+                                // Labs › Keyboard › Language switch key: off, the bottom row is as before; on, a globe key
+                                // cycles through the chosen layouts when two or more are picked.
+                                Toggle(stringResource(R.string.language_key), stringResource(R.string.language_key_detail),
+                                    languageKey, noteLines = Int.MAX_VALUE) {
+                                    typing.languageKey = it
+                                    // The first switch picks the layout in use and one other, so the key works at once:
+                                    // العربية or 한국어 when that Labs layout is on, else Español.
+                                    if (it && typing.languageKeyLayouts.size < 2) {
+                                        val current = typing.pinnedLayout ?: Spoken.English
+                                        val other = when {
+                                            current == Spoken.English && arabicLayout -> Spoken.Arabic
+                                            current == Spoken.English && koreanLayout -> Spoken.Korean
+                                            current == Spoken.English -> Spoken.Spanish
+                                            else -> Spoken.English
+                                        }
+                                        typing.languageKeyLayouts = listOf(current, other)
+                                    }
+                                }
+                                if (languageKey) {
+                                    Rule()
+                                    Entry(stringResource(R.string.language_key_layouts),
+                                        if (languageKeyLayouts.isEmpty()) stringResource(R.string.language_key_layouts_detail)
+                                        else languageKeyLayouts.joinToString(" · ") { it.label },
+                                        action = { open(Page.LanguageKey) }, noteLines = Int.MAX_VALUE)
+                                }
+                                Rule()
                                 Toggle(stringResource(R.string.learn_words), stringResource(R.string.learn_words_detail),
                                     learnWords) { typing.learnWords = it }
                                 Rule()
@@ -875,6 +903,15 @@ internal fun HexSettings(setup: Setup, speech: SpeechPreferences, typing: Typing
                     }
                     Page.Sounds -> SoundSetPage(soundSet) { speech.soundSet = it }
                     Page.HardwareShortcuts -> HardwareShortcutPage(typing, revision) { open(Page.Labs) }
+                    Page.LanguageKey -> Card {
+                        Spoken.available(arabicLayout, koreanLayout).forEachIndexed { i, language ->
+                            if (i != 0) Rule()
+                            val chosen = language in languageKeyLayouts
+                            Entry(language.label, value = if (chosen) "✓" else "", action = {
+                                typing.languageKeyLayouts = if (chosen) languageKeyLayouts - language else languageKeyLayouts + language
+                            })
+                        }
+                    }
                     Page.Styles -> Card {
                         Style.entries.forEachIndexed { i, it ->
                             if (i != 0) Rule()

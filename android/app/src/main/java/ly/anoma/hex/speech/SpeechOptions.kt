@@ -57,7 +57,10 @@ internal enum class DictationLanguage(val code: String, val label: String, val l
     Chinese("zh", "中文", null),
     // Indonesian is typed on the English keys, with no typing model of its own yet, as Polski is. Its name is the one
     // Android gives it in its own language.
-    Indonesian("id", "Indonesia", null);
+    Indonesian("id", "Indonesia", null),
+    // العربية: typed with the Labs › Keyboard › Arabic layout (Apple's Arabic keys), no typing model of its own yet.
+    // Its name is Arabic's own.
+    Arabic("ar", "العربية", Spoken.Arabic);
 
     companion object {
         fun matching(code: String?): DictationLanguage? = when (code) {

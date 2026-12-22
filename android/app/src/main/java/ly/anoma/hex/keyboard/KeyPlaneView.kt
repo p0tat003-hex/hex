@@ -30,6 +30,7 @@ import androidx.emoji2.emojipicker.EmojiPickerView
 import ly.anoma.hex.R
 import ly.anoma.hex.speech.DictationLanguage
 import ly.anoma.hex.speech.LetterCase
+import ly.anoma.hex.speech.Spoken
 import ly.anoma.hex.typing.KeyGrid
 import ly.anoma.hex.typing.KeyPoint
 import ly.anoma.hex.typing.KeyRect
@@ -113,6 +114,7 @@ internal class KeyPlaneView(context: Context, private val ime: HexKeyboard, priv
     private var deleteKey: KeyCap? = null
     private val comma: KeyCap
     private val emojiKey: KeyCap
+    private val langKey: KeyCap
     private val period: KeyCap
     // SwiftKey layout's {&= page: four marks between space and enter, gone on every other page.
     private val markKeys = ArrayList<KeyCap>()
@@ -245,6 +247,11 @@ internal class KeyPlaneView(context: Context, private val ime: HexKeyboard, priv
         }, FrameLayout.LayoutParams(-1, -1))
         emojiKey.textEntry = false
         typesOnLift(emojiKey, preview = { null }, holds = { emptyList() }, type = { emojiKey.performClick() })
+        // Labs › Keyboard › Language switch key: the globe key cycles through the chosen layouts; TalkBack hears the
+        // layout a tap goes to, updated as the page changes (refreshLanguageKey).
+        langKey = caps.icon(R.drawable.ic_language, context.getString(R.string.keyboard_switch_language, Spoken.English.label),
+            modifier, { ime.switchTypingLayout() })
+        langKey.textEntry = false
         spaceKey = caps.cap("", context.getString(R.string.keyboard_space), caps.key, 14f) {
             ime.engine.space(spacePoint, if (current?.symbols == false) geometry() else null); spacePoint = null
         }
@@ -355,7 +362,8 @@ internal class KeyPlaneView(context: Context, private val ime: HexKeyboard, priv
             markKeys.add(k)
         }
         var at = 0f
-        for ((key, width) in gboardBottom()) { bottom.add(key, at, width); at += width }
+        for ((key, width) in gboardBottom(null)) { bottom.add(key, at, width); at += width }
+        if (langKey.parent == null) bottom.add(langKey, 10f, 0f)
         for (k in markKeys) bottom.add(k, 10f, 0f)
         // Gboard's emoji panel ends with ABC and delete; Hex puts a space bar between them.
         val letters = caps.cap(context.getString(R.string.keyboard_letters_label), context.getString(R.string.keyboard_letters),
@@ -372,9 +380,21 @@ internal class KeyPlaneView(context: Context, private val ime: HexKeyboard, priv
         addView(emojiBottom, LayoutParams(LayoutParams.MATCH_PARENT, rowHeight + bottomExtra))
     }
 
-    /** Gboard's bottom row, in tenths: ?123, comma, emoji, space, period, enter. */
-    private fun gboardBottom() = listOf(modeKey to KeyboardMetrics.MODE, comma to KeyboardMetrics.COMMA, emojiKey to KeyboardMetrics.EMOJI,
-        spaceKey to KeyboardMetrics.SPACE, period to KeyboardMetrics.PERIOD, enterKey to KeyboardMetrics.ENTER)
+    /** Whether the language key shows on [page]: Labs › Keyboard › Language switch key on, two or more layouts chosen,
+     * and a letters page (the symbol pages keep the wider space bar, as the other keys do). */
+    private fun showLanguageKey(page: KeyboardPage?) =
+        ime.feedback.languageKey && ime.feedback.languageKeyLayouts.size >= 2 && page?.symbols != true
+
+    /** Gboard's bottom row, in tenths: ?123, comma, emoji, space, period, enter; with the language key showing, the key
+     * sits between emoji and a narrower space bar. */
+    private fun gboardBottom(page: KeyboardPage?): List<Pair<KeyCap, Float>> {
+        val switch = showLanguageKey(page)
+        val space = if (switch) KeyboardMetrics.SPACE - KeyboardMetrics.LANGUAGE else KeyboardMetrics.SPACE
+        return if (switch) listOf(modeKey to KeyboardMetrics.MODE, comma to KeyboardMetrics.COMMA, emojiKey to KeyboardMetrics.EMOJI,
+            langKey to KeyboardMetrics.LANGUAGE, spaceKey to space, period to KeyboardMetrics.PERIOD, enterKey to KeyboardMetrics.ENTER)
+        else listOf(modeKey to KeyboardMetrics.MODE, comma to KeyboardMetrics.COMMA, emojiKey to KeyboardMetrics.EMOJI,
+            spaceKey to space, period to KeyboardMetrics.PERIOD, enterKey to KeyboardMetrics.ENTER)
+    }
 
     /** The bottom row's keys for [page], moved and hidden in place so a finger already on one (?123 switching pages
      * as it goes down) keeps its press. Labs › Keyboard › SwiftKey layout: emoji before the comma on the letters; on
@@ -383,22 +403,36 @@ internal class KeyPlaneView(context: Context, private val ime: HexKeyboard, priv
         val marks = page.bottomMarks
         val mode = KeyboardMetrics.MODE; val enter = KeyboardMetrics.ENTER
         val keys: List<Pair<KeyCap, Float>> = when {
-            !page.swiftKey -> gboardBottom()
+            !page.swiftKey -> gboardBottom(page)
             marks.isNotEmpty() -> listOf(modeKey to mode, spaceKey to 10f - mode - enter - marks.length) +
                 markKeys.take(marks.length).map { it to 1f } + (enterKey to enter)
             page.symbols -> listOf(modeKey to mode, comma to KeyboardMetrics.COMMA, spaceKey to KeyboardMetrics.SPACE + KeyboardMetrics.EMOJI,
+                period to KeyboardMetrics.PERIOD, enterKey to enter)
+            showLanguageKey(page) -> listOf(modeKey to mode, emojiKey to KeyboardMetrics.EMOJI, comma to KeyboardMetrics.COMMA,
+                langKey to KeyboardMetrics.LANGUAGE, spaceKey to KeyboardMetrics.SPACE - KeyboardMetrics.LANGUAGE,
                 period to KeyboardMetrics.PERIOD, enterKey to enter)
             else -> listOf(modeKey to mode, emojiKey to KeyboardMetrics.EMOJI, comma to KeyboardMetrics.COMMA,
                 spaceKey to KeyboardMetrics.SPACE, period to KeyboardMetrics.PERIOD, enterKey to enter)
         }
         val shown = keys.mapTo(HashSet()) { it.first }
-        for (k in listOf(modeKey, comma, emojiKey, spaceKey, period, enterKey) + markKeys) {
+        for (k in listOf(modeKey, comma, emojiKey, langKey, spaceKey, period, enterKey) + markKeys) {
             val visibility = if (k in shown) VISIBLE else GONE
             if (k.visibility != visibility) { if (visibility == GONE) k.isPressed = false; k.visibility = visibility }
         }
         var at = 0f
         for ((k, width) in keys) { bottom.place(k, at, width); at += width }
         for ((i, k) in markKeys.withIndex()) marks.getOrNull(i)?.let { k.label?.text = it.toString(); k.contentDescription = it.toString() }
+        if (langKey.visibility == VISIBLE) refreshLanguageKey(page.language)
+    }
+
+    /** The language key's TalkBack name: the layout its next tap goes to, as its globe icon stays the same in every
+     * language. */
+    private fun refreshLanguageKey(current: Spoken) {
+        val targets = ime.feedback.languageKeyLayouts
+        if (targets.size < 2) return
+        val at = targets.indexOf(current)
+        val next = if (at >= 0) targets[(at + 1) % targets.size] else targets.first()
+        langKey.contentDescription = context.getString(R.string.keyboard_switch_language, next.label)
     }
 
     private fun swiftKeyLetters(page: KeyboardPage?) = page != null && page.swiftKey && !page.symbols

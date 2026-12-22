@@ -290,6 +290,10 @@
     <string name="arabic_layout_detail">Adds العربية to Keyboard › Keyboard layout, with Apple\'s Arabic keys; letters type as tapped (no typing model yet)</string>
     <string name="korean_layout">Korean layout</string>
     <string name="korean_layout_detail">Adds 한국어 to Keyboard › Keyboard layout, with the 두벌식 keys; jamo join into syllables as you type (no typing model yet)</string>
+    <string name="language_key">Language switch key</string>
+    <string name="language_key_detail">Adds a globe key to the bottom row that cycles through the layouts you choose. Works with every layout; pick two or more to show it.</string>
+    <string name="language_key_layouts">Languages on the language key</string>
+    <string name="language_key_layouts_detail">Pick two or more layouts for the language key to cycle through, in the order Keyboard layout lists them</string>
     <string name="learn_words">Learn new words</string>
     <string name="learn_words_detail">A word you keep as typed, when no dictionary knows it, joins your personal dictionary</string>
     <string name="fast_taps">Looser fast taps</string>

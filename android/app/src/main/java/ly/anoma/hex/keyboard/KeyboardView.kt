@@ -131,6 +131,9 @@ internal class KeyboardView(context: Context, private val ime: HexKeyboard, val 
         }
     }
     /** [note]: [hint] is a dictation's note, not the idle hint. */
+    /** The space bar's language label again, after a layout change moves Automatic's dictation language. */
+    fun refreshSpace() = keys.refreshSpace()
+
     fun status(phase: SpeechPhase, hint: String, note: Boolean = false) {
         cue(this.phase, phase); this.phase = phase
         val idle = phase == SpeechPhase.Idle

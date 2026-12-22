@@ -162,6 +162,8 @@ internal object KeyboardMetrics {
     const val MODE = 1.5f
     const val COMMA = 1f
     const val EMOJI = 1f
+    /** The language switch key beside the space bar (English ↔ العربية, Labs › Keyboard › Arabic layout); the space bar gives up its width. */
+    const val LANGUAGE = 1f
     const val SPACE = 4f
     const val PERIOD = 1f
     const val ENTER = 1.5f
