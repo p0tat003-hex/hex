@@ -55,7 +55,7 @@ internal class KeyPlaneView(context: Context, private val ime: HexKeyboard, priv
     private fun px(value: Float) = (value * density).roundToInt()
     private val caps = KeyCaps(context, host.paints, KeyRows.labelBase(resources),
         haptics = { ime.feedback.haptics }, clickPercent = { ime.feedback.clickPercent },
-        vibrationPercent = { ime.feedback.vibrationPercent })
+        vibrationPercent = { ime.feedback.vibrationPercent }, sounds = { ime.feedback.keySounds })
     private val ink = caps.ink
     private val modifier = caps.modifier
     private val quiet = caps.paints.quiet

@@ -20,6 +20,8 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.layout.boundsInWindow
@@ -27,6 +29,8 @@ import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.res.colorResource
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
@@ -60,6 +64,8 @@ import ly.anoma.hex.words.WordsFilePage
 import ly.anoma.hex.words.WordsRows
 import ly.anoma.hex.words.WordsStore
 
+private data class SearchItem(val title: String, val note: String, val page: Page, val keywords: String)
+
 private enum class Page(val title: Int) {
     Home(R.string.app_name), Dictation(R.string.settings_dictation), Keyboard(R.string.settings_keyboard), Privacy(R.string.settings_privacy),
     Labs(R.string.settings_labs),
@@ -69,7 +75,7 @@ private enum class Page(val title: Int) {
     Feedback(R.string.feedback_send_feedback), Diagnostics(R.string.diagnostics),
     Replacements(R.string.words_replacements), WordsFile(R.string.words_file), KeyColors(R.string.key_color),
     HoldDelays(R.string.hold_delay), Holds(R.string.hold_space), Sounds(R.string.dictation_sound),
-    HardwareShortcuts(R.string.hardware_shortcut);
+    HardwareShortcuts(R.string.hardware_shortcut), Search(R.string.settings_search);
     val parent get() = when (this) {
         Diagnostics, KeyColors, HoldDelays, Holds, Sounds, HardwareShortcuts -> Labs
         Language, Styles, Replacements, WordsFile -> Dictation
@@ -264,6 +270,7 @@ internal fun HexSettings(setup: Setup, speech: SpeechPreferences, typing: Typing
     val swipe = remember(revision) { typing.swipe }
     val popups = remember(revision) { typing.popups }
     val haptics = remember(revision) { typing.haptics }
+    val keySounds = remember(revision) { typing.keySounds }
     val letterSymbols = remember(revision) { typing.letterSymbols }
     val numberRow = remember(revision) { typing.numberRow }
     val localCurrency = remember(revision) { typing.localCurrency }
@@ -340,6 +347,7 @@ internal fun HexSettings(setup: Setup, speech: SpeechPreferences, typing: Typing
                 }
                 when (page) {
                     Page.Home -> {
+                        Card { Entry(stringResource(R.string.settings_search), action = { open(Page.Search) }) }
                         Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(colorResource(R.color.ink))
                             .height(52.dp), verticalAlignment = Alignment.CenterVertically) {
                             Box(Modifier.weight(1f).fillMaxHeight().clickable(phase != SpeechPhase.Transcribing, role = Role.Button) { dictate() },
@@ -386,6 +394,75 @@ internal fun HexSettings(setup: Setup, speech: SpeechPreferences, typing: Typing
                             if (Feedback.available) { Rule(); Entry(stringResource(R.string.feedback_send_feedback), action = ::sendFeedback) }
                         }
                         Updates.SettingsCard()
+                    }
+                    Page.Search -> {
+                        var query by rememberSaveable { mutableStateOf("") }
+                        val ink = colorResource(R.color.ink)
+                        val focus = remember { FocusRequester() }
+                        val keyboard = LocalSoftwareKeyboardController.current
+                        val windowFocused = LocalWindowInfo.current.isWindowFocused
+                        LaunchedEffect(windowFocused) {
+                            if (windowFocused) { focus.requestFocus(); keyboard?.show() }
+                        }
+                        Card {
+                            BasicTextField(value = query, onValueChange = { query = it }, singleLine = true,
+                                modifier = Modifier.fillMaxWidth().focusRequester(focus).padding(horizontal = 16.dp, vertical = 14.dp),
+                                textStyle = TextStyle(color = ink, fontFamily = inter, fontSize = 16.sp),
+                                cursorBrush = SolidColor(ink), decorationBox = { field ->
+                                    Box { if (query.isEmpty()) Label(stringResource(R.string.settings_search_hint), muted = true); field() }
+                                })
+                        }
+                        val q = query.trim()
+                        if (q.isEmpty()) {
+                            Label(stringResource(R.string.settings_search_try), muted = true, size = 14, lines = Int.MAX_VALUE,
+                                mod = Modifier.padding(horizontal = 16.dp))
+                        } else {
+                            val entries = listOf(
+                                SearchItem(stringResource(R.string.settings_style), stringResource(R.string.style_polished) + " · " + stringResource(R.string.style_casual), Page.Styles, "style tone polished casual notes verbatim"),
+                                SearchItem(stringResource(R.string.settings_dictation_language), stringResource(R.string.dictation_language_automatic_detail), Page.Language, "language dictation spoken english arabic العربية"),
+                                SearchItem(stringResource(R.string.settings_translate), stringResource(R.string.settings_translate_detail), Page.Dictation, "translate translation english arabic"),
+                                SearchItem(stringResource(R.string.settings_clean), stringResource(R.string.settings_clean_detail), Page.Dictation, "clean cleanup filler"),
+                                SearchItem(stringResource(R.string.dictation_lowercase), stringResource(R.string.dictation_lowercase_detail), Page.Dictation, "lowercase capitals"),
+                                SearchItem(stringResource(R.string.dictation_format_lists), stringResource(R.string.dictation_format_lists_detail), Page.Dictation, "lists bullets"),
+                                SearchItem(stringResource(R.string.dictation_spoken_punctuation), stringResource(R.string.dictation_spoken_punctuation_detail), Page.Dictation, "punctuation comma period"),
+                                SearchItem(stringResource(R.string.dictation_end_with_period), stringResource(R.string.dictation_end_with_period_detail), Page.Dictation, "period full stop"),
+                                SearchItem(stringResource(R.string.settings_keyboard_layout), stringResource(R.string.settings_layout_automatic_detail), Page.Layout, "layout english arabic العربية keyboard"),
+                                SearchItem(stringResource(R.string.settings_keyboard_height), stringResource(R.string.settings_keyboard_layout), Page.Height, "height size keys"),
+                                SearchItem(stringResource(R.string.settings_autocorrect), stringResource(R.string.settings_autocorrect_detail), Page.Keyboard, "autocorrect typo"),
+                                SearchItem(stringResource(R.string.settings_spatial), stringResource(R.string.settings_spatial_detail), Page.Keyboard, "spatial touch"),
+                                SearchItem(stringResource(R.string.settings_swipe), stringResource(R.string.settings_swipe_detail), Page.Keyboard, "swipe gesture typing"),
+                                SearchItem(stringResource(R.string.settings_swear_words), stringResource(R.string.settings_swear_words_detail), Page.Keyboard, "swear profanity"),
+                                SearchItem(stringResource(R.string.settings_personal_dictionary), stringResource(R.string.settings_personal_dictionary_detail), Page.Keyboard, "dictionary words"),
+                                SearchItem(stringResource(R.string.settings_popups), stringResource(R.string.settings_popups_detail), Page.Keyboard, "popups key preview"),
+                                SearchItem(stringResource(R.string.settings_haptics), stringResource(R.string.settings_haptics_detail), Page.Keyboard, "haptics vibration buzz"),
+                                SearchItem(stringResource(R.string.settings_key_sounds), stringResource(R.string.settings_key_sounds_detail), Page.Keyboard, "sound click audio mute silent volume"),
+                                SearchItem(stringResource(R.string.key_click_volume), stringResource(R.string.key_click_volume_detail), Page.Labs, "sound click volume"),
+                                SearchItem(stringResource(R.string.clipboard_keys), stringResource(R.string.clipboard_keys_detail), Page.Labs, "copy paste clipboard"),
+                                SearchItem(stringResource(R.string.clipboard_history), stringResource(R.string.clipboard_history_detail), Page.Labs, "copy paste clipboard history"),
+                                SearchItem(stringResource(R.string.arabic_layout), stringResource(R.string.arabic_layout_detail), Page.Labs, "arabic العربية layout"),
+                                SearchItem(stringResource(R.string.korean_layout), stringResource(R.string.korean_layout_detail), Page.Labs, "korean 한국어 layout"),
+                                SearchItem(stringResource(R.string.swiftkey_layout), stringResource(R.string.swiftkey_layout_detail), Page.Labs, "swiftkey layout"),
+                                SearchItem(stringResource(R.string.keyboard_tools), stringResource(R.string.keyboard_tools_detail), Page.Labs, "keyboard tools emoji paste undo settings"),
+                                SearchItem(stringResource(R.string.emoji_search), stringResource(R.string.emoji_search_detail), Page.Labs, "emoji search"),
+                                SearchItem(stringResource(R.string.signature), stringResource(R.string.signature_detail), Page.Labs, "signature sign off"),
+                                SearchItem(stringResource(R.string.pick_model), stringResource(R.string.pick_model_detail), Page.Labs, "faster english model"),
+                                SearchItem(stringResource(R.string.listen_for_language), stringResource(R.string.listen_for_language_detail), Page.Labs, "automatic language listen"),
+                                SearchItem(stringResource(R.string.learn_fixes), stringResource(R.string.learn_fixes_detail), Page.Labs, "learn fixes corrections"),
+                                SearchItem(stringResource(R.string.settings_privacy_policy), stringResource(R.string.settings_privacy_detail), Page.Policy, "privacy policy"),
+                                SearchItem(stringResource(R.string.settings_licences), stringResource(R.string.settings_licences), Page.Licences, "licences licenses open source"),
+                                SearchItem(stringResource(R.string.feedback_send_feedback), stringResource(R.string.settings_privacy_feedback), Page.Feedback, "feedback bug send")
+                            )
+                            val found = entries.filter { it.title.contains(q, true) || it.note.contains(q, true) || it.keywords.contains(q, true) }
+                            if (found.isEmpty()) {
+                                Label(stringResource(R.string.settings_search_empty, q), muted = true, size = 14, lines = Int.MAX_VALUE,
+                                    mod = Modifier.padding(horizontal = 16.dp))
+                            } else Card {
+                                found.forEachIndexed { i, item ->
+                                    if (i != 0) Rule()
+                                    Entry(item.title, item.note.takeIf { it.isNotEmpty() }, action = { open(item.page) })
+                                }
+                            }
+                        }
                     }
                     Page.Dictation -> {
                         Card {
@@ -465,6 +542,7 @@ internal fun HexSettings(setup: Setup, speech: SpeechPreferences, typing: Typing
                                 { try { context.startActivity(Intent(Settings.ACTION_USER_DICTIONARY_SETTINGS)) } catch (_: android.content.ActivityNotFoundException) {} })
                             Rule(); Toggle(stringResource(R.string.settings_popups), stringResource(R.string.settings_popups_detail), popups) { typing.popups = it }
                             Rule(); Toggle(stringResource(R.string.settings_haptics), stringResource(R.string.settings_haptics_detail), haptics) { typing.haptics = it }
+                            Rule(); Toggle(stringResource(R.string.settings_key_sounds), stringResource(R.string.settings_key_sounds_detail), keySounds) { typing.keySounds = it }
                         }
                         // With Labs › Keyboard › Test keyboard on Home, the field is on Home instead.
                         if (!testOnHome) PracticeCard(practice) { practice = it }

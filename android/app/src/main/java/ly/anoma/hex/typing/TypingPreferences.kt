@@ -44,6 +44,11 @@ internal class TypingPreferences(private val prefs: SharedPreferences) {
     var haptics: Boolean
         get() = prefs.getBoolean("haptics", true)
         set(value) { prefs.edit().putBoolean("haptics", value).apply() }
+    /** Settings › Keyboard › Key sounds: the click a key plays as it goes down, following the phone's Touch sounds.
+     * Off, the keys are silent; Haptics and Dictation sounds are separate. On by default. */
+    var keySounds: Boolean
+        get() = prefs.getBoolean("keySounds", true)
+        set(value) { prefs.edit().putBoolean("keySounds", value).apply() }
     /** Labs › Keyboard › Symbols on letter keys: a held second or third row key offers its symbol first. */
     var letterSymbols: Boolean
         get() = prefs.getBoolean("letterSymbols", false)

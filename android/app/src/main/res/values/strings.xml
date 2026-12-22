@@ -75,6 +75,10 @@
     <string name="home_copy">Copy</string>
     <string name="home_copied">Copied</string>
     <string name="home_clear">Clear</string>
+    <string name="settings_search">Search settings</string>
+    <string name="settings_search_hint">Search settings</string>
+    <string name="settings_search_try">Type to find a setting, such as clipboard, language, sound or autocorrect</string>
+    <string name="settings_search_empty">No settings match “%1$s”</string>
     <string name="home_keyboard_settings">Keyboard settings</string>
     <string name="home_run_setup">Run setup again</string>
 
@@ -135,6 +139,8 @@
     <string name="settings_popups_detail">Shows the letter above your finger</string>
     <string name="settings_haptics">Haptics</string>
     <string name="settings_haptics_detail">A light tap as you press Hex’s keys</string>
+    <string name="settings_key_sounds">Key sounds</string>
+    <string name="settings_key_sounds_detail">A click as you press Hex’s keys. Follows the phone’s Touch sounds; Dictation sounds are separate</string>
     <string name="settings_test_keyboard">Test keyboard…</string>
     <string name="settings_privacy_line">Your voice and words stay on this phone</string>
     <!-- Hex Preview has its own copy, with its update check (src/preview/res/values): edit both. -->
